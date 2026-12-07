@@ -1,0 +1,133 @@
+{
+  "company": "Nexora Technologies",
+  "counts": {
+    "departments": 8,
+    "skills": 80,
+    "employees": 150,
+    "clients": 25,
+    "systems": 30,
+    "projects": 40,
+    "processes": 60,
+    "documents": 300,
+    "incidents": 200,
+    "decisions": 100
+  },
+  "key_employee": {
+    "id": "EMP-001",
+    "name": "Rajesh Sharma",
+    "experience": 8,
+    "managed_projects": [
+      "PRJ-001",
+      "PRJ-002",
+      "PRJ-003",
+      "PRJ-004",
+      "PRJ-005",
+      "PRJ-006",
+      "PRJ-007",
+      "PRJ-008",
+      "PRJ-009",
+      "PRJ-010",
+      "PRJ-011",
+      "PRJ-012"
+    ],
+    "handled_clients": [
+      "CLI-001",
+      "CLI-002",
+      "CLI-003",
+      "CLI-004",
+      "CLI-005"
+    ],
+    "spof_clients": [
+      "CLI-001",
+      "CLI-002",
+      "CLI-003"
+    ],
+    "owned_payment_processes": [
+      "PROC-001",
+      "PROC-002",
+      "PROC-003",
+      "PROC-004",
+      "PROC-005",
+      "PROC-006"
+    ],
+    "payment_systems": [
+      "SYS-001",
+      "SYS-002",
+      "SYS-003",
+      "SYS-004"
+    ],
+    "unique_skills": [
+      "SKL-001",
+      "SKL-002",
+      "SKL-003",
+      "SKL-004"
+    ],
+    "expected_top_successors": [
+      "EMP-002",
+      "EMP-003"
+    ]
+  },
+  "projects_without_backup_manager": [
+    "PRJ-001",
+    "PRJ-002",
+    "PRJ-003",
+    "PRJ-004",
+    "PRJ-005",
+    "PRJ-006",
+    "PRJ-007",
+    "PRJ-008",
+    "PRJ-013",
+    "PRJ-014",
+    "PRJ-015",
+    "PRJ-016"
+  ],
+  "single_holder_skills": [
+    {
+      "skill_id": "SKL-001",
+      "skill_name": "ISO-8583 Payment Protocol",
+      "sole_holder_id": "EMP-001"
+    },
+    {
+      "skill_id": "SKL-002",
+      "skill_name": "HSM Key Ceremony Management",
+      "sole_holder_id": "EMP-001"
+    },
+    {
+      "skill_id": "SKL-003",
+      "skill_name": "NPCI UPI Switch Reconciliation",
+      "sole_holder_id": "EMP-001"
+    },
+    {
+      "skill_id": "SKL-004",
+      "skill_name": "Legacy COBOL Settlement Bridge",
+      "sole_holder_id": "EMP-001"
+    },
+    {
+      "skill_id": "SKL-005",
+      "skill_name": "SAP Treasury SWIFT Adapter",
+      "sole_holder_id": "EMP-010"
+    },
+    {
+      "skill_id": "SKL-006",
+      "skill_name": "Zero-Downtime Cassandra Shard Split",
+      "sole_holder_id": "EMP-011"
+    }
+  ],
+  "undocumented_processes": [
+    "PROC-001",
+    "PROC-002",
+    "PROC-003",
+    "PROC-004",
+    "PROC-007",
+    "PROC-008",
+    "PROC-009",
+    "PROC-010",
+    "PROC-011",
+    "PROC-012",
+    "PROC-013",
+    "PROC-014"
+  ],
+  "already_departed_employees": [
+    "EMP-150"
+  ]
+}
