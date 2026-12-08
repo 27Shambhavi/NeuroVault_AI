@@ -320,3 +320,87 @@ class AuditLogEntry(BaseModel):
     timestamp: str
     result: str
     detail: Optional[str] = None
+
+
+class BackupCoverageItem(BaseModel):
+    total: int
+    backed: int
+    coverage_pct: float
+
+
+class UndocumentedProcessItem(BaseModel):
+    id: str
+    name: str
+    criticality: int
+    owner_id: Optional[str] = None
+    owner_name: Optional[str] = None
+    department_id: Optional[str] = None
+
+
+class UniqueSkillOrgItem(BaseModel):
+    skill_id: str
+    skill_name: str
+    category: str
+    sole_holder_id: str
+    sole_holder_name: str
+    department_id: Optional[str] = None
+
+
+class DepartmentRiskItem(BaseModel):
+    department_id: str
+    department_name: str
+    active_employees: int
+    undocumented_processes: int
+    unique_skills: int
+    avg_krs_score: float
+
+
+class TopRiskEmployeeItem(BaseModel):
+    id: str
+    name: str
+    role: str
+    department_id: Optional[str] = None
+    department_name: Optional[str] = None
+    knowledge_risk_score: float
+    risk_level: str
+
+
+class OrgResilienceResponse(BaseModel):
+    active_employees: int
+    departed_employees: int
+    overall_backup_coverage_pct: float
+    backup_coverage: dict[str, BackupCoverageItem] = Field(default_factory=dict)
+    undocumented_processes_count: int
+    undocumented_processes: list[UndocumentedProcessItem] = Field(default_factory=list)
+    unique_skills_count: int
+    unique_skills: list[UniqueSkillOrgItem] = Field(default_factory=list)
+    department_risk: list[DepartmentRiskItem] = Field(default_factory=list)
+    top_risk_employees: list[TopRiskEmployeeItem] = Field(default_factory=list)
+
+
+class GraphNodeOption(BaseModel):
+    id: str
+    name: str
+    label: str
+
+
+class GraphNeighborhoodNode(BaseModel):
+    id: str
+    name: str
+    group: str
+    status: Optional[str] = None
+    criticality: Optional[int] = None
+
+
+class GraphNeighborhoodEdge(BaseModel):
+    source: str
+    target: str
+    type: str
+
+
+class GraphNeighborhoodResponse(BaseModel):
+    center_id: str
+    node_count: int
+    edge_count: int
+    nodes: list[GraphNeighborhoodNode] = Field(default_factory=list)
+    edges: list[GraphNeighborhoodEdge] = Field(default_factory=list)

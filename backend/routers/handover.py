@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.agents.handover_agent import run_handover_initiation
 from backend.agents.validation_agent import (
@@ -11,6 +11,7 @@ from backend.agents.validation_agent import (
     approve_handover_case,
     complete_handover_case,
     get_handover_case,
+    list_handover_cases,
     reject_handover_case,
     validate_handover_tasks,
 )
@@ -28,6 +29,17 @@ from backend.services.auth_service import enforce_case_department_scope, require
 from backend.services.impact_analyzer import EmployeeNotFoundError
 
 router = APIRouter(prefix="/handover", tags=["Agentic Handover"])
+
+
+@router.get("", response_model=list[HandoverCaseResponse])
+def read_handover_cases(
+    limit: int = Query(default=50, ge=1, le=200),
+    current_user: AuthenticatedUser = Depends(require_roles("HR", "Manager")),
+    db: Neo4jDatabase = Depends(get_db),
+):
+    """List HandoverCases (Managers scoped to their department; HR sees all)."""
+    dept_scope = current_user.department_id if current_user.role == "Manager" else None
+    return list_handover_cases(db=db, department_id=dept_scope, limit=limit)
 
 
 @router.post("/initiate", response_model=HandoverCaseResponse)

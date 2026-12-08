@@ -33,6 +33,23 @@ RETURN hc {
 } AS case_data
 """
 
+LIST_CASES_CYPHER = """
+MATCH (hc:HandoverCase)-[:FOR_EMPLOYEE]->(e:Employee)
+OPTIONAL MATCH (e)-[:WORKS_IN]->(d:Department)
+WITH hc, e, coalesce(d.id, e.department_id) AS dept_id
+WHERE ($department_id IS NULL OR dept_id = $department_id)
+OPTIONAL MATCH (hc)-[:HAS_TASK]->(ht:HandoverTask)
+WITH hc, ht
+ORDER BY ht.id ASC
+WITH hc, collect(ht) AS raw_tasks
+RETURN hc {
+    .*,
+    tasks: [t IN raw_tasks WHERE t IS NOT NULL | t { .* }]
+} AS case_data
+ORDER BY hc.initiated_at DESC
+LIMIT $limit
+"""
+
 APPROVE_CASE_CYPHER = """
 MATCH (hc:HandoverCase {id: $case_id})
 SET hc.status = "APPROVED",
@@ -147,6 +164,15 @@ def get_handover_case(db: Neo4jDatabase, case_id: str) -> dict[str, Any]:
     if not rows or not rows[0].get("case_data"):
         raise HandoverNotFoundError(f"HandoverCase '{case_id}' was not found.")
     return _format_case(rows[0]["case_data"])
+
+
+def list_handover_cases(
+    db: Neo4jDatabase,
+    department_id: str | None = None,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    rows = db.run_query(LIST_CASES_CYPHER, {"department_id": department_id, "limit": limit})
+    return [_format_case(r["case_data"]) for r in rows if r.get("case_data")]
 
 
 def approve_handover_case(
