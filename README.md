@@ -177,10 +177,5 @@ See [evaluation/results.md](evaluation/results.md) for the full per-question bre
 
 ---
 
-## Screenshots
-> **TODO:** No screenshots exist in `docs/screenshots/` yet. Once captured from the running Streamlit app, place them in `docs/screenshots/` and reference them here (for example: `docs/screenshots/org_resilience.png`, `docs/screenshots/exit_simulator.png`, `docs/screenshots/graph_explorer.png`, `docs/screenshots/knowledge_assistant.png`, `docs/screenshots/handover_manager.png`).
-
----
-
 ## License
 This project is licensed under the [MIT License](LICENSE).
