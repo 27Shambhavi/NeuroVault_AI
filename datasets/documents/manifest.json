@@ -1,0 +1,122 @@
+[
+  {
+    "id": "DOC-001",
+    "title": "Core Payment Gateway Failover Runbook",
+    "doc_type": "Runbook",
+    "file_path": "datasets/documents/DOC-001_core_payment_gateway_failover_runbook.md"
+  },
+  {
+    "id": "DOC-002",
+    "title": "UPI Settlement Engine Reconciliation SOP",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-002_upi_settlement_reconciliation_sop.md"
+  },
+  {
+    "id": "DOC-003",
+    "title": "PCI-DSS Token Vault Key Rotation Guide",
+    "doc_type": "Architecture Doc",
+    "file_path": "datasets/documents/DOC-003_pci_dss_token_vault_key_rotation.md"
+  },
+  {
+    "id": "DOC-004",
+    "title": "FinPay Payout Latency Postmortem",
+    "doc_type": "Postmortem",
+    "file_path": "datasets/documents/DOC-004_finpay_payout_latency_postmortem.md"
+  },
+  {
+    "id": "DOC-005",
+    "title": "Apex Bank ISO-8583 Integration Notes",
+    "doc_type": "Meeting Notes",
+    "file_path": "datasets/documents/DOC-005_apex_bank_iso8583_meeting_notes.md"
+  },
+  {
+    "id": "DOC-006",
+    "title": "Ananya Verma Data Pipeline Handover Notes",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-006_ananya_verma_data_handover_sop.md"
+  },
+  {
+    "id": "DOC-007",
+    "title": "Fraud & Chargeback Pipeline Escalation Playbook",
+    "doc_type": "Runbook",
+    "file_path": "datasets/documents/DOC-007_fraud_chargeback_playbook.md"
+  },
+  {
+    "id": "DOC-008",
+    "title": "MetroRail Tap-to-Pay Offline Clearing Architecture",
+    "doc_type": "Architecture Doc",
+    "file_path": "datasets/documents/DOC-008_metrorail_tap_to_pay_architecture.md"
+  },
+  {
+    "id": "DOC-009",
+    "title": "GlobalRemit Multi-Currency FX Settlement Guide",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-009_globalremit_fx_settlement_sop.md"
+  },
+  {
+    "id": "DOC-010",
+    "title": "QuickCart 3DS2 Frictionless Checkout Runbook",
+    "doc_type": "Runbook",
+    "file_path": "datasets/documents/DOC-010_quickcart_3ds2_runbook.md"
+  },
+  {
+    "id": "DOC-011",
+    "title": "Merchant Onboarding & KYC Webhook Troubleshooting",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-011_merchant_onboarding_webhook_sop.md"
+  },
+  {
+    "id": "DOC-012",
+    "title": "Kubernetes Ingress Mesh TLS Rotation SOP",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-012_k8s_ingress_tls_rotation.md"
+  },
+  {
+    "id": "DOC-013",
+    "title": "Automated Merchant Payout Reconciliation SOP (PROC-005)",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-013_automated_payout_recon_proc005.md"
+  },
+  {
+    "id": "DOC-014",
+    "title": "PCI-DSS Quarterly Token Audit SOP (PROC-006)",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-014_pci_token_audit_proc006.md"
+  },
+  {
+    "id": "DOC-015",
+    "title": "Release Pipeline & Contract Testing Guide",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-015_release_contract_testing.md"
+  },
+  {
+    "id": "DOC-016",
+    "title": "Incident Triage & Disaster Recovery Drill Notes",
+    "doc_type": "Meeting Notes",
+    "file_path": "datasets/documents/DOC-016_dr_drill_notes.md"
+  },
+  {
+    "id": "DOC-017",
+    "title": "Security Review Meeting Notes (Untrusted Input Test)",
+    "doc_type": "Meeting Notes",
+    "file_path": "datasets/documents/DOC-017_security_review_notes.md"
+  },
+  {
+    "id": "DOC-018",
+    "title": "Bengaluru Office Cafeteria & Visitor Badge Policy",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-018_office_cafeteria_visitor_policy.md"
+  },
+  {
+    "id": "DOC-019",
+    "title": "Laptop & Peripheral Procurement Guidelines",
+    "doc_type": "SOP",
+    "file_path": "datasets/documents/DOC-019_hardware_procurement_sop.md"
+  },
+  {
+    "id": "DOC-020",
+    "title": "Annual Hackathon Logistics & Catering Notes",
+    "doc_type": "Meeting Notes",
+    "file_path": "datasets/documents/DOC-020_hackathon_logistics_notes.md"
+  }
+]

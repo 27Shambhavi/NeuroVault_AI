@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -184,3 +184,34 @@ class SuccessorListResponse(BaseModel):
     total_eligible_candidates: int
     weights: SuccessorWeights
     candidates: list[SuccessorCandidate] = Field(default_factory=list)
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+    mode: Literal["graphrag", "vector"] = "graphrag"
+    top_k: int = Field(default=4, ge=1, le=10)
+
+
+class CitedSource(BaseModel):
+    doc_id: str
+    doc_title: str
+    doc_type: str
+    chunk_id: str
+    score: float
+    excerpt: str
+
+
+class ContactPerson(BaseModel):
+    id: str
+    name: str
+    role: str
+    status: str
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    mode: Literal["graphrag", "vector"]
+    grounded: bool
+    cited_sources: list[CitedSource] = Field(default_factory=list)
+    graph_paths_used: list[str] = Field(default_factory=list)
+    recommended_contact: Optional[ContactPerson] = None

@@ -1,5 +1,5 @@
 # Core Database & Config
-neo4j>=5.20.0
+neo4j>=5.20.0,<7.0.0
 python-dotenv>=1.0.1
 pydantic>=2.7.0
 pydantic-settings>=2.2.1
@@ -14,6 +14,7 @@ Faker>=25.0.0
 # AI, Embeddings & GraphRAG (Phases 4-5)
 google-genai>=0.3.0
 sentence-transformers>=3.0.0
+scikit-learn>=1.5.0
 neo4j-graphrag>=1.0.0
 pypdf>=4.2.0
 

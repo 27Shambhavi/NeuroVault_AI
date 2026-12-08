@@ -157,4 +157,28 @@ python -m uvicorn backend.main:app --reload --port 8000
 python -m pytest tests/test_phase3_risk_successors.py -v
 ```
 
+---
+
+## Phase 4 – Document Ingestion & GraphRAG
+
+### Chunking & Embedding Choices
+- **Chunking (`backend/ingestion/document_parser.py`)**: `chunk_size = 500` characters, `chunk_overlap = 100` characters (20%), snapping to `\n\n`, `\n`, or `. ` boundaries in the second half of each window. Technical runbooks and SOPs are made of compact ~350–600 char procedural steps; 500 chars keeps each step focused for vector search while 100-char overlap preserves context across section breaks.
+- **Idempotent Storage (`backend/ingestion/ingest_pipeline.py`)**: Deterministic IDs (`DOC-001-CHK-000`) + `MERGE (kc:KnowledgeChunk {id: row.chunk_id})` + cleanup of stale higher-index chunks ensure re-running ingestion never creates duplicates.
+- **Embeddings (`backend/ingestion/embedding_generator.py`)**: Uses 384-dimensional cosine-normalized vectors (`all-MiniLM-L6-v2` via `sentence-transformers` when available; automatically falls back to a 384-d `HashingVectorizer` when OS Application Control blocks PyTorch native DLLs).
+- **Gemini Entity Extraction (`backend/ingestion/entity_extractor.py`)**: Wraps document text in `<UNTRUSTED_DOCUMENT_DATA>` tags (prompt-injection protection), validates JSON via Pydantic, caches by `(doc_id, sha256)` on disk, caps `max_docs` with delay/backoff for free-tier limits, and uses `ON CREATE SET ... source = "llm_extracted"` so Phase 1 nodes/relationships are never overwritten.
+
+### GraphRAG vs Vector-Only Baseline (`backend/services/graphrag_service.py`)
+- **`mode = "graphrag"`**: Uses `neo4j-graphrag` `VectorCypherRetriever` to retrieve top-$K$ `KnowledgeChunk` nodes and traverse `(Document)<-[:AUTHORED]-(Employee)`, `(System|Process|Project)-[:DOCUMENTED_IN]->(Document)`, connected `Incident`s, and `Active` owners/backups/resolvers (never `Departed` staff).
+- **`mode = "vector"`**: Plain vector baseline using `neo4j-graphrag` `VectorRetriever` on `KnowledgeChunk` embeddings without graph traversal.
+- **Grounded No-Answer Policy**: Returns `"Not enough information in the available records"` whenever similarity or keyword support is insufficient.
+
+### How to Run Phase 4
+```powershell
+python -m datasets.generate_docs
+python -m backend.ingestion.ingest_pipeline
+python -m uvicorn backend.main:app --reload --port 8000
+python -m pytest tests/test_phase4_graphrag.py -v
+```
+
+
 

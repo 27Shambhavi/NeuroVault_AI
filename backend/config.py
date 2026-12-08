@@ -55,6 +55,17 @@ class Settings(BaseSettings):
     successor_weight_availability: float = 0.10
     successor_weight_transfer: float = 0.05
 
+    # Document ingestion, embeddings & GraphRAG settings (Phase 4)
+    chunk_size: int = 500
+    chunk_overlap: int = 100
+    embedding_dimensions: int = 384
+    vector_index_name: str = "knowledge_chunk_embedding_idx"
+    gemini_extraction_model: str = "gemini-2.5-flash"
+    gemini_chat_model: str = "gemini-2.5-flash"
+    extraction_max_docs: int = 6
+    extraction_delay_seconds: float = 1.5
+    rag_min_similarity: float = 0.25
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
