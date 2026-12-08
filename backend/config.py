@@ -5,7 +5,7 @@ Never hardcode database credentials or API keys in source code.
 
 from functools import lru_cache
 from pathlib import Path
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,9 +31,13 @@ class Settings(BaseSettings):
     # Gemini API key (Phase 4+)
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
 
-    # JWT settings (Phase 6)
-    jwt_secret_key: str = Field(default="", alias="JWT_SECRET_KEY")
+    # JWT settings (Phase 6) - accepts JWT_SECRET or JWT_SECRET_KEY from .env
+    jwt_secret_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("JWT_SECRET", "JWT_SECRET_KEY"),
+    )
     jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")
+    jwt_expire_minutes: int = Field(default=60, alias="JWT_EXPIRE_MINUTES")
 
     # Configurable Knowledge Risk Score (KRS) weights (Phase 3)
     krs_weight_dependency: float = 0.30

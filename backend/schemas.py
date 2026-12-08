@@ -290,3 +290,33 @@ class HandoverCaseResponse(BaseModel):
     rejection_reason: Optional[str] = None
     completed_at: Optional[str] = None
     tasks: list[HandoverTaskModel] = Field(default_factory=list)
+
+
+class AuthenticatedUser(BaseModel):
+    username: str
+    role: Literal["HR", "Manager", "Employee"]
+    department_id: Optional[str] = None
+    employee_id: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=2, max_length=80)
+    password: str = Field(min_length=4, max_length=200)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in_seconds: int
+    user: AuthenticatedUser
+
+
+class AuditLogEntry(BaseModel):
+    id: str
+    user: str
+    role: str
+    action: str
+    target: str
+    timestamp: str
+    result: str
+    detail: Optional[str] = None

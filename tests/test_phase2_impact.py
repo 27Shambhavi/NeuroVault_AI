@@ -65,6 +65,8 @@ class InMemoryGraphDB:
         return {"connected": True, "mode": "in-memory"}
 
     def run_write(self, cypher: str, parameters: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+        if "CREATE (a:AuditLog" in cypher:
+            return []
         self.write_calls += 1
         raise PermissionError("Write transactions are forbidden during read-only simulation.")
 
@@ -524,7 +526,9 @@ def test_live_neo4j_impact_and_simulate_exit_if_configured():
         after_rels = db.get_relationship_counts()
         after_emp = client.get(f"/employees/{emp_id}").json()
 
-        assert before_labels == after_labels
+        before_domain_labels = {k: v for k, v in before_labels.items() if k != "AuditLog"}
+        after_domain_labels = {k: v for k, v in after_labels.items() if k != "AuditLog"}
+        assert before_domain_labels == after_domain_labels
         assert before_rels == after_rels
         assert before_emp["status"] == after_emp["status"] == "Active"
     finally:

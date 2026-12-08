@@ -44,6 +44,12 @@ FOR (ht:HandoverTask) REQUIRE ht.id IS UNIQUE;
 CREATE CONSTRAINT handover_case_id_unique IF NOT EXISTS
 FOR (hc:HandoverCase) REQUIRE hc.id IS UNIQUE;
 
+CREATE CONSTRAINT user_account_username_unique IF NOT EXISTS
+FOR (u:UserAccount) REQUIRE u.username IS UNIQUE;
+
+CREATE CONSTRAINT audit_log_id_unique IF NOT EXISTS
+FOR (a:AuditLog) REQUIRE a.id IS UNIQUE;
+
 // Secondary indexes for frequent filter and lookup predicates
 CREATE INDEX employee_name_idx IF NOT EXISTS
 FOR (e:Employee) ON (e.name);
