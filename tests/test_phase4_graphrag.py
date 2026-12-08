@@ -260,7 +260,16 @@ def offline_embedder() -> EmbeddingGenerator:
 
 
 @pytest.fixture()
-def phase4_context(tmp_path, offline_embedder):
+def phase4_context(tmp_path, offline_embedder, monkeypatch):
+    from backend.services import graphrag_service
+
+    monkeypatch.setattr(
+        graphrag_service,
+        "get_settings",
+        lambda: Settings(_env_file=None, GEMINI_API_KEY=""),
+    )
+    monkeypatch.setattr(graphrag_service, "get_embedder", lambda dimensions=384: offline_embedder)
+
     nodes, rels, gt = _load_dataset_and_truth()
     docs_dir = tmp_path / "documents"
     generate_synthetic_documents(output_dir=docs_dir)

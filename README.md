@@ -180,5 +180,32 @@ python -m uvicorn backend.main:app --reload --port 8000
 python -m pytest tests/test_phase4_graphrag.py -v
 ```
 
+---
+
+## Phase 5 – Agentic Handover Workflow
+
+### Architecture & State Machine (`backend/agents/`)
+Uses **LangGraph (`StateGraph`)** (`backend/agents/handover_agent.py`) orchestrated with `knowledge_agent.py` and `validation_agent.py`:
+
+```text
+INITIATED ──▶ ANALYZED ──▶ PLAN_READY ──▶ APPROVED ──▶ VALIDATING ──▶ COMPLETED
+                                 │            │            │
+                                 └────────────┴────────────┴──▶ REJECTED
+```
+
+- **Reuse of Phase 2 & 3**: `knowledge_agent.py` calls `analyze_employee_impact` and `recommend_successors` directly.
+- **No-Notice Departure (`status == "Departed"`)**: Skips live responsibility transfer and builds a `recovery_bundle` (authored documents, resolved incidents, collaborating colleagues, undocumented processes).
+- **Gemini Wording Guardrails**: Gemini only writes checklist wording and training suggestions; document titles are wrapped in `<UNTRUSTED_DOCUMENT_DATA>` tags, with deterministic template fallback.
+- **Human Approval & Atomic Completion (`validation_agent.py`)**: Nothing in the original graph mutates before `/complete`. On `/complete` (only allowed after `/approve` and successor `/validate`), a single `session.execute_write` transaction idempotently creates `MANAGES`, `OWNS_PROCESS`, `BACKUP_FOR`, and `HANDLES` edges tagged `source = "handover"` and sets the departing employee's `status = "Departed"`.
+
+### Phase 5 Endpoints
+- `POST /handover/initiate`
+- `GET /handover/{case_id}`
+- `POST /handover/{case_id}/approve`
+- `POST /handover/{case_id}/reject`
+- `POST /handover/{case_id}/validate`
+- `POST /handover/{case_id}/complete`
+
+
 
 

@@ -41,6 +41,9 @@ FOR (kc:KnowledgeChunk) REQUIRE kc.id IS UNIQUE;
 CREATE CONSTRAINT handover_task_id_unique IF NOT EXISTS
 FOR (ht:HandoverTask) REQUIRE ht.id IS UNIQUE;
 
+CREATE CONSTRAINT handover_case_id_unique IF NOT EXISTS
+FOR (hc:HandoverCase) REQUIRE hc.id IS UNIQUE;
+
 // Secondary indexes for frequent filter and lookup predicates
 CREATE INDEX employee_name_idx IF NOT EXISTS
 FOR (e:Employee) ON (e.name);

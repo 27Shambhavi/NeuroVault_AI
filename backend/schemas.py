@@ -215,3 +215,78 @@ class ChatResponse(BaseModel):
     cited_sources: list[CitedSource] = Field(default_factory=list)
     graph_paths_used: list[str] = Field(default_factory=list)
     recommended_contact: Optional[ContactPerson] = None
+
+
+class HandoverInitiateRequest(BaseModel):
+    employee_id: str
+    initiated_by: str = "HR-001"
+
+
+class ResponsibilityApproval(BaseModel):
+    task_id: str
+    approved: bool
+    successor_id: Optional[str] = None
+    reason: Optional[str] = None
+
+
+class HandoverApproveRequest(BaseModel):
+    approver_id: str
+    reason: str = Field(min_length=3, max_length=500)
+    decisions: list[ResponsibilityApproval] = Field(default_factory=list)
+
+
+class HandoverRejectRequest(BaseModel):
+    approver_id: str
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class HandoverValidateRequest(BaseModel):
+    validator_id: str
+    completed_task_ids: list[str] = Field(min_length=1)
+    notes: str = ""
+
+
+class HandoverTaskModel(BaseModel):
+    id: str
+    case_id: str
+    title: str
+    description: str
+    task_type: str
+    target_label: str
+    target_id: str
+    target_name: str
+    responsibility_rel: str
+    priority: str
+    status: str
+    proposed_successor_id: Optional[str] = None
+    proposed_successor_name: Optional[str] = None
+    assigned_successor_id: Optional[str] = None
+    due_date: Optional[str] = None
+    approval_reason: Optional[str] = None
+    approved_by: Optional[str] = None
+    approved_at: Optional[str] = None
+    validated_by: Optional[str] = None
+    validated_at: Optional[str] = None
+    validation_notes: Optional[str] = None
+
+
+class HandoverCaseResponse(BaseModel):
+    case_id: str
+    employee_id: str
+    employee_name: str
+    initiated_by: str
+    initiated_at: str
+    status: str
+    no_notice_departure: bool
+    checklist_summary: str
+    training_suggestions: list[str] = Field(default_factory=list)
+    knowledge_gaps: dict = Field(default_factory=dict)
+    recovery_bundle: dict = Field(default_factory=dict)
+    approved_by: Optional[str] = None
+    approved_at: Optional[str] = None
+    approval_reason: Optional[str] = None
+    rejected_by: Optional[str] = None
+    rejected_at: Optional[str] = None
+    rejection_reason: Optional[str] = None
+    completed_at: Optional[str] = None
+    tasks: list[HandoverTaskModel] = Field(default_factory=list)

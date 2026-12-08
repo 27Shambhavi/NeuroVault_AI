@@ -60,8 +60,8 @@ class Settings(BaseSettings):
     chunk_overlap: int = 100
     embedding_dimensions: int = 384
     vector_index_name: str = "knowledge_chunk_embedding_idx"
-    gemini_extraction_model: str = "gemini-2.5-flash"
-    gemini_chat_model: str = "gemini-2.5-flash"
+    gemini_extraction_model: str = "gemini-3.5-flash-lite"
+    gemini_chat_model: str = "gemini-3.5-flash-lite"
     extraction_max_docs: int = 6
     extraction_delay_seconds: float = 1.5
     rag_min_similarity: float = 0.25
