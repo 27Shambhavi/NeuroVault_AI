@@ -11,7 +11,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
-from neo4j import Driver, GraphDatabase
+from neo4j import READ_ACCESS, WRITE_ACCESS, Driver, GraphDatabase
 from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable
 
 from backend.config import ROOT_DIR, Settings, get_settings
@@ -63,11 +63,22 @@ class Neo4jDatabase:
     def run_query(
         self, cypher: str, parameters: Optional[dict[str, Any]] = None
     ) -> list[dict[str, Any]]:
-        """Execute a parameterized read Cypher query and return list of dicts."""
+        """Execute a parameterized read-only Cypher query inside a read transaction.
+
+        Using READ_ACCESS + execute_read enforces read-only execution at the
+        Neo4j driver and server transaction level, making writes impossible.
+        """
         params = parameters or {}
-        with self.driver.session(database=self.settings.neo4j_database) as session:
-            result = session.run(cypher, params)
+
+        def _tx_fn(tx):
+            result = tx.run(cypher, params)
             return [record.data() for record in result]
+
+        with self.driver.session(
+            database=self.settings.neo4j_database,
+            default_access_mode=READ_ACCESS,
+        ) as session:
+            return session.execute_read(_tx_fn)
 
     def run_write(
         self, cypher: str, parameters: Optional[dict[str, Any]] = None
@@ -79,7 +90,10 @@ class Neo4jDatabase:
             res = tx.run(cypher, params)
             return [record.data() for record in res]
 
-        with self.driver.session(database=self.settings.neo4j_database) as session:
+        with self.driver.session(
+            database=self.settings.neo4j_database,
+            default_access_mode=WRITE_ACCESS,
+        ) as session:
             return session.execute_write(_tx_fn)
 
     def apply_cypher_file(self, file_path: Path) -> int:

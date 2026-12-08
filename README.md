@@ -85,3 +85,39 @@ NeuroVault_AI/
    RETURN e, r, neighbor
    LIMIT 150;
    ```
+
+---
+
+## Phase 2 – Exit Impact Simulator
+
+### What You Learn in Phase 2
+- **Driver-Level Read-Only Guarantee (`backend/database.py`)**: `Neo4jDatabase.run_query` opens every session with `default_access_mode=READ_ACCESS` and runs inside `session.execute_read(...)`. That makes any accidental write inside `GET /employees/{id}/impact` or `POST /simulate-exit/{id}` impossible at the Neo4j driver/transaction layer.
+- **Exact Single Point of Failure (SPOF) Rules (`backend/services/impact_analyzer.py`)**:
+  - **Project SPOF**: Employee `MANAGES` the project AND no other `Active` employee has `[:MANAGES]` or `[:BACKUP_FOR]` on that project.
+  - **Client SPOF**: Employee `HANDLES` the client AND no other `Active` employee has `[:HANDLES]` on that client (`BACKUP_FOR` is not used on `Client` in our schema).
+  - **System SPOF**: System is depended on (`[:DEPENDS_ON]`) by a `Process` the employee owns or a `Project` the employee manages/worked on, AND no other `Active` employee has `[:BACKUP_FOR]` directly on that `System`. *Why this rule?* Direct `[:BACKUP_FOR]->(System)` models explicit operational/production backup ownership rather than assuming indirect project contributors hold production access.
+  - **Process SPOF**: Employee `OWNS_PROCESS` AND no other `Active` employee has `[:OWNS_PROCESS]` or `[:BACKUP_FOR]` on that process.
+  - **Unique Skill SPOF**: Employee `HAS_SKILL` AND no other `Active` employee has `[:HAS_SKILL]` on that skill.
+  - **Departed Exclusion**: Every backup/co-owner check enforces `other.status = "Active"`, so `Departed` colleagues (like `EMP-150`) never mask a SPOF.
+
+### Phase 2 Endpoints
+- `GET /employees` — List employees (optional `status`, `department_id`, `search`, `limit`, `offset`)
+- `GET /employees/{id}` — Full employee profile, skills, and responsibility counts
+- `GET /employees/{id}/impact` — Directly affected projects, clients, systems, processes, unique skills, and SPOFs ordered by criticality
+- `POST /simulate-exit/{id}` — Read-only departure simulation (`data_mutated: false`)
+
+### How to Run & Verify Phase 2
+1. **Start the FastAPI server**:
+   ```powershell
+   python -m uvicorn backend.main:app --reload --port 8000
+   ```
+2. **Open interactive Swagger UI or test with curl/browser**:
+   - Swagger UI: `http://127.0.0.1:8000/docs`
+   - Health check: `http://127.0.0.1:8000/health`
+   - Rajesh impact: `http://127.0.0.1:8000/employees/EMP-001/impact`
+   - Simulate exit: `POST http://127.0.0.1:8000/simulate-exit/EMP-001`
+3. **Run Phase 2 tests**:
+   ```powershell
+   python -m pytest tests/test_phase2_impact.py -v
+   ```
+

@@ -1,0 +1,26 @@
+"""FastAPI application entrypoint for NeuroVault AI."""
+
+from __future__ import annotations
+
+from fastapi import Depends, FastAPI
+
+from backend.database import Neo4jDatabase, get_db
+from backend.routers import employees
+
+app = FastAPI(
+    title="NeuroVault AI",
+    description="Enterprise Knowledge Continuity & Employee Dependency Intelligence System",
+    version="0.2.0",
+)
+
+app.include_router(employees.router)
+
+
+@app.get("/health", tags=["System"])
+def health_check(db: Neo4jDatabase = Depends(get_db)):
+    """Verify API availability and Neo4j connectivity."""
+    try:
+        info = db.verify_connectivity()
+        return {"status": "ok", "neo4j": info}
+    except Exception as exc:
+        return {"status": "degraded", "neo4j_error": str(exc)}
