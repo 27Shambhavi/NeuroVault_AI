@@ -5,15 +5,17 @@ from __future__ import annotations
 from fastapi import Depends, FastAPI
 
 from backend.database import Neo4jDatabase, get_db
-from backend.routers import employees
+from backend.routers import employees, risk, successors
 
 app = FastAPI(
     title="NeuroVault AI",
     description="Enterprise Knowledge Continuity & Employee Dependency Intelligence System",
-    version="0.2.0",
+    version="0.3.0",
 )
 
 app.include_router(employees.router)
+app.include_router(risk.router)
+app.include_router(successors.router)
 
 
 @app.get("/health", tags=["System"])

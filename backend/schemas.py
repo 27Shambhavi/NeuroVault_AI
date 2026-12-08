@@ -124,3 +124,63 @@ class SimulateExitResponse(BaseModel):
     data_mutated: bool = False
     simulated_status: str = "Departed"
     impact: ImpactReport
+
+
+class RiskFactorBreakdown(BaseModel):
+    dependency: float = Field(ge=0.0, le=100.0)
+    unique_knowledge: float = Field(ge=0.0, le=100.0)
+    backup_shortage: float = Field(ge=0.0, le=100.0)
+    documentation_gaps: float = Field(ge=0.0, le=100.0)
+    transfer_deficit: float = Field(ge=0.0, le=100.0)
+
+
+class RiskWeights(BaseModel):
+    dependency: float
+    unique_knowledge: float
+    backup_shortage: float
+    documentation_gaps: float
+    transfer_deficit: float
+
+
+class RiskScoreResponse(BaseModel):
+    employee: EmployeeSummary
+    knowledge_risk_score: float = Field(ge=0.0, le=100.0)
+    risk_level: str
+    factors: RiskFactorBreakdown
+    weights: RiskWeights
+    explanation: str
+
+
+class SuccessorFactorBreakdown(BaseModel):
+    skill_similarity: float = Field(ge=0.0, le=100.0)
+    project_experience: float = Field(ge=0.0, le=100.0)
+    domain_knowledge: float = Field(ge=0.0, le=100.0)
+    experience_level: float = Field(ge=0.0, le=100.0)
+    availability: float = Field(ge=0.0, le=100.0)
+    transfer_readiness: float = Field(ge=0.0, le=100.0)
+
+
+class SuccessorCandidate(BaseModel):
+    employee: EmployeeSummary
+    total_score: float = Field(ge=0.0, le=100.0)
+    factors: SuccessorFactorBreakdown
+    shared_skills: list[str] = Field(default_factory=list)
+    shared_projects: list[str] = Field(default_factory=list)
+    mentored_by_target: bool = False
+
+
+class SuccessorWeights(BaseModel):
+    skill_similarity: float
+    project_experience: float
+    domain_knowledge: float
+    experience_level: float
+    availability: float
+    transfer_readiness: float
+
+
+class SuccessorListResponse(BaseModel):
+    target_employee: EmployeeSummary
+    k: int
+    total_eligible_candidates: int
+    weights: SuccessorWeights
+    candidates: list[SuccessorCandidate] = Field(default_factory=list)

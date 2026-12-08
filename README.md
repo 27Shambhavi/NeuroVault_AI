@@ -121,3 +121,40 @@ NeuroVault_AI/
    python -m pytest tests/test_phase2_impact.py -v
    ```
 
+---
+
+## Phase 3 – Risk Scoring & Successor Recommendation
+
+### Knowledge Risk Score (KRS) Formula (`backend/services/risk_engine.py`)
+All weights and thresholds live in `backend/config.py` (weights sum to `1.0`):
+
+$$\text{KRS} = 0.30 \cdot \text{Dependency} + 0.25 \cdot \text{UniqueKnowledge} + 0.20 \cdot \text{BackupShortage} + 0.15 \cdot \text{DocumentationGaps} + 0.10 \cdot \text{TransferDeficit}$$
+
+Each factor is normalized to `0–100`:
+- **Dependency (0.30)**: Combines the criticality-weighted share of SPOF assets (`spof_criticality / total_criticality`) across managed projects, owned processes, connected systems, and handled clients with total SPOF criticality load (`min(1.0, spof_criticality / 100.0)`), averaged `50/50`.
+- **UniqueKnowledge (0.25)**: Combines how many single-holder skills the employee holds (`min(1.0, unique_skills / 4.0)`, weighted `60%`) with the share of their skill profile that is unique (`unique_skills / total_skills`, weighted `40%`).
+- **BackupShortage (0.20)**: Percentage of the employee's owned/managed projects, processes, systems, and clients that lack an `Active` backup or co-owner.
+- **DocumentationGaps (0.15)**: Undocumented share across owned processes and managed projects (`70%` undocumented process ratio + `30%` undocumented managed project ratio when both exist).
+- **TransferDeficit (0.10)**: `100 - transfer_readiness`, where `transfer_readiness` combines backup coverage on managed projects & owned processes (`50%`), active mentees (`30%`, benchmark `3`), and authored documents (`20%`, benchmark `5`).
+- **Risk Levels** (configurable in `backend/config.py`): `Critical` (`>= 75`), `High` (`>= 50`), `Medium` (`>= 25`), `Low` (`< 25`).
+
+### Successor Score Formula (`backend/services/successor_engine.py`)
+Only `Active` employees (`c.id <> target.id AND c.status = "Active"`) are eligible; `Departed` employees are never recommended. Weights sum to `1.0`:
+
+- **Skill Similarity (0.35)**: Proficiency-weighted match across the target employee's skills (`sum(min(cand_prof, target_prof) / target_prof) / len(target_skills) * 100`).
+- **Project Experience (0.25)**: `75%` overlap on the target employee's projects (`MANAGES`/`WORKED_ON`/`BACKUP_FOR`) + `25%` overall project participation volume.
+- **Domain Knowledge (0.15)**: Same department (`45` pts) + shared handled clients (`25` pts) + shared processes/backed systems (`30` pts).
+- **Experience Level (0.10)**: `min(100, 100 * candidate.experience / target.experience)`.
+- **Availability (0.10)**: Candidate's `availability` score (`0–100`).
+- **Transfer Readiness (0.05)**: Already mentored by target (`60` pts) + already acting as backup/co-worker on target's projects, processes, or systems (`40` pts).
+
+### Phase 3 Endpoints & How to Run
+- `GET /risk/{employee_id}`
+- `GET /successors/{employee_id}?k=5`
+
+```powershell
+python -m uvicorn backend.main:app --reload --port 8000
+python -m pytest tests/test_phase3_risk_successors.py -v
+```
+
+

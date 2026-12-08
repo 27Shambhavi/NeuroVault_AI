@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     krs_weight_documentation_gaps: float = 0.15
     krs_weight_transfer_deficit: float = 0.10
 
+    # Configurable KRS Risk Level thresholds (Phase 3)
+    risk_threshold_critical: float = 75.0
+    risk_threshold_high: float = 50.0
+    risk_threshold_medium: float = 25.0
+
     # Configurable Successor Ranking weights (Phase 3)
     successor_weight_skill: float = 0.35
     successor_weight_project: float = 0.25
