@@ -1,211 +1,186 @@
 # NeuroVault AI – Enterprise Knowledge Continuity & Employee Dependency Intelligence System
 
-NeuroVault AI models **Nexora Technologies** as a **Neo4j Knowledge Graph** so leadership, HR, and engineering teams can quantify departure risk, uncover single points of failure, recommend successors, orchestrate handovers, and query organizational memory through GraphRAG.
+**NeuroVault AI** addresses **organizational knowledge loss**: when senior engineers or domain specialists leave, enterprises often discover too late which critical systems, client accounts, undocumented operational procedures, and single-holder skills are exposed. Instead of a plain document chatbot, NeuroVault AI models **Nexora Technologies** as a **Neo4j Knowledge Graph** paired with risk scoring, successor recommendation, GraphRAG Q&A, LangGraph-orchestrated handovers, and role-based governance.
 
 ---
 
-## Project Structure
+## Architecture
 
-```text
-NeuroVault_AI/
-├── backend/
-│   ├── config.py          # Environment-driven Settings (.env)
-│   └── database.py        # Parameterized Neo4j driver wrapper & CLI verifier
-├── cypher/
-│   ├── constraints.cypher # Uniqueness constraints & secondary indexes
-│   ├── seed.cypher        # Reference showcase Cypher seed
-│   └── queries.cypher     # Verification & graph exploration queries
-├── datasets/
-│   ├── generate_data.py   # Deterministic Faker dataset generator + ground truth
-│   ├── load_neo4j.py      # Parameterized batch loader (UNWIND + MERGE)
-│   ├── reset_db.py        # Safe database reset & reload CLI
-│   └── ground_truth.json  # Planted scenarios for automated evaluation
-├── tests/
-│   └── test_phase1_data.py
-├── .env.example
-├── .gitignore
-├── requirements.txt
-└── README.md
+```mermaid
+flowchart LR
+    UI["Streamlit Dashboard\n(frontend/app.py & 5 pages)"] -->|"HTTP + JWT Bearer"| API["FastAPI Backend\n(backend/main.py)"]
+    API -->|"RBAC & PBKDF2 Auth"| AUTH["Auth & Immutable Audit\n(auth_service, audit_service)"]
+    API -->|"Read-Only Cypher"| IMP["Impact, Risk & Successors\n(impact_analyzer, risk_engine, successor_engine)"]
+    API -->|"Vector + Graph Traversal"| RAG["GraphRAG & Vector Baseline\n(neo4j-graphrag + graphrag_service)"]
+    API -->|"LangGraph StateGraph"| HO["Handover Agents\n(knowledge, handover, validation)"]
+    IMP --> DB[("Neo4j Knowledge Graph\n& Vector Index")]
+    RAG --> DB
+    HO --> DB
+    AUTH --> DB
+    RAG -->|"Optional Synthesis"| GEM["Google Gemini API\n(google-genai)"]
+    HO -->|"Wording Only (Fallback Safe)"| GEM
 ```
 
 ---
 
-## Setup (Prerequisites)
+## Graph Schema
 
-1. Copy `.env.example` to `.env` and fill in your local Neo4j credentials (`NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`) and `GEMINI_API_KEY`:
+- **Core Nodes**: `Employee(id, name, role, experience, status, availability)`, `Department(id, name)`, `Project(id, name, criticality)`, `Skill(id, name, category)`, `Client(id, name, industry, tier)`, `Document(id, title, doc_type, created_at, file_path)`, `System(id, name, criticality, environment)`, `Process(id, name, criticality, documented)`, `Incident(id, title, severity, resolved_at)`, `Decision(id, title, date, rationale)`, `KnowledgeChunk(id, text, chunk_index, embedding)`, `HandoverTask(id, title, status, priority, due_date)`.
+- **Workflow & Governance Nodes**: `HandoverCase`, `UserAccount`, `AuditLog`.
+- **Core Relationships**: `HAS_SKILL{proficiency, experience_years}`, `WORKS_IN`, `MANAGES`, `WORKED_ON`, `MENTORS`, `HANDLES`, `AUTHORED`, `RESOLVED`, `OWNS_PROCESS`, `BACKUP_FOR`, `REQUIRES`, `DEPENDS_ON`, `SERVES`, `DOCUMENTED_IN`, `HAS_CHUNK`, `AFFECTS`.
+- **Provenance Tags**: Gemini-extracted entities/edges are tagged `source = "llm_extracted"` + `source_doc_id`; completed handover edges are tagged `source = "handover"` + `case_id`.
+
+---
+
+## Features by Phase
+
+- **Phase 1 – Database & Synthetic Data**: Neo4j constraints/indexes ([cypher/constraints.cypher](cypher/constraints.cypher)), deterministic Faker generator for **Nexora Technologies** (150 employees, 8 departments, 40 projects, 25 clients, 80 skills, 300 documents, 30 systems, 200 incidents, 60 processes, 100 decisions), planted risks (`EMP-001` Rajesh Sharma, `EMP-150` Ananya Verma Departed, SPOFs, undocumented processes), and [datasets/ground_truth.json](datasets/ground_truth.json).
+- **Phase 2 – Exit Impact Simulator**: Read-only (`READ_ACCESS` + `execute_read`) impact & SPOF analyzer (`backend/services/impact_analyzer.py`) with `Departed` backup exclusion and `/simulate-exit/{id}`.
+- **Phase 3 – Risk Scoring & Successor Recommendation**: Configurable Knowledge Risk Score (`risk_engine.py`) and 6-factor active-only successor ranking (`successor_engine.py`).
+- **Phase 4 – Document Ingestion & GraphRAG**: 20 synthetic Markdown runbooks/SOPs/postmortems (`datasets/generate_docs.py`), idempotent 500/100 chunking + 384-d Neo4j vector index (`ingest_pipeline.py`), safe Gemini entity extraction with disk caching & `<UNTRUSTED_DOCUMENT_DATA>` injection guard, and `neo4j-graphrag` `VectorCypherRetriever` vs `VectorRetriever` (`POST /chat`).
+- **Phase 5 – Agentic Handover Workflow**: LangGraph `StateGraph` (`INITIATED -> ANALYZED -> PLAN_READY -> APPROVED/REJECTED -> VALIDATING -> COMPLETED`), no-notice `Departed` recovery mode, per-responsibility human approval, successor checklist validation, and atomic single-transaction ownership transfer.
+- **Phase 6 – Auth, Audit, Evaluation & Dashboard**: JWT + PBKDF2-HMAC-SHA256 RBAC (`HR`, `Manager`, `Employee`), append-only `:AuditLog`, read-only evaluation suite (`evaluation/run_eval.py`), and 5-page Streamlit dashboard (`frontend/`).
+
+---
+
+## Scoring Formulas
+
+### Knowledge Risk Score (KRS)
+$$\text{KRS} = 0.30 \cdot \text{Dependency} + 0.25 \cdot \text{UniqueKnowledge} + 0.20 \cdot \text{BackupShortage} + 0.15 \cdot \text{DocumentationGaps} + 0.10 \cdot \text{TransferDeficit}$$
+- **Risk Thresholds** (`backend/config.py`): `Critical` ($\ge 75$), `High` ($\ge 50$), `Medium` ($\ge 25$), `Low` ($< 25$).
+
+### Successor Score (`Active`, non-target employees only)
+$$\text{Score} = 0.35 \cdot \text{SkillSim} + 0.25 \cdot \text{ProjectExp} + 0.15 \cdot \text{Domain} + 0.10 \cdot \text{ExpLevel} + 0.10 \cdot \text{Availability} + 0.05 \cdot \text{TransferReady}$$
+
+---
+
+## API Endpoints & Required Roles
+
+| Method & Path | Purpose | Required Role |
+|---|---|---|
+| `GET /health` | API & Neo4j connectivity status | Public |
+| `POST /auth/login` | Issue JWT Bearer token | Public |
+| `GET /auth/me` | Current user claims | `HR`, `Manager`, `Employee` |
+| `GET /audit` | Read immutable audit logs | `HR` |
+| `GET /analytics/resilience` | Org/department resilience KPIs & risk | `HR`, `Manager` (dept-scoped) |
+| `GET /graph/nodes` | Selectable nodes for Graph Explorer | `HR`, `Manager` (dept-scoped) |
+| `GET /graph/neighborhood/{node_id}` | Bounded 1-hop subgraph | `HR`, `Manager` (dept-scoped) |
+| `GET /employees` | List employees | `HR`, `Manager` (dept-scoped) |
+| `GET /employees/{id}` | Employee profile & skill counts | `HR`, `Manager` (dept-scoped) |
+| `GET /employees/{id}/impact` | Exit impact & SPOF breakdown | `HR`, `Manager` (dept-scoped) |
+| `POST /simulate-exit/{id}` | Read-only exit simulation | `HR`, `Manager` (dept-scoped) |
+| `GET /risk/{employee_id}` | KRS score & factor breakdown | `HR`, `Manager` (dept-scoped) |
+| `GET /successors/{employee_id}?k=5` | Top-K active successors | `HR`, `Manager` (dept-scoped) |
+| `POST /chat` | GraphRAG or Vector RAG Q&A | `HR`, `Manager`, `Employee` |
+| `GET /handover` | List handover cases | `HR`, `Manager` (dept-scoped) |
+| `POST /handover/initiate` | Start LangGraph handover plan | `HR` |
+| `GET /handover/{case_id}` | View case & tasks | `HR`, `Manager` (dept-scoped) |
+| `POST /handover/{case_id}/approve` | Approve per responsibility | `HR`, `Manager` (dept-scoped) |
+| `POST /handover/{case_id}/reject` | Reject handover plan | `HR`, `Manager` (dept-scoped) |
+| `POST /handover/{case_id}/validate` | Successor checklist validation | `HR`, `Manager` (dept-scoped) |
+| `POST /handover/{case_id}/complete` | Atomic ownership transfer & `Departed` | `HR` |
+
+---
+
+## Fresh-Clone Setup & How to Run Each Part
+
+> **Windows Note:** On this machine, standalone `.exe` shims (`uvicorn.exe`, `pytest.exe`, `pip.exe`) are blocked by Application Control policy; run all tools via `python -m ...`.
+
+1. **Create & activate virtual environment (Python 3.10+)**:
+   ```powershell
+   python --version
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   ```
+2. **Configure environment variables**:
    ```powershell
    Copy-Item .env.example .env
    ```
-2. Install dependencies if needed:
-   ```powershell
-   python -m pip install -r requirements.txt
-   ```
-
----
-
-## Phase 1 – Database Schema & Synthetic Enterprise Data
-
-### What You Learn in Phase 1
-- **Graph Schema Design (`cypher/constraints.cypher`)**: Every entity (`Employee`, `Department`, `Project`, `Skill`, `Client`, `Document`, `System`, `Process`, `Incident`, `Decision`, `KnowledgeChunk`, `HandoverTask`) has a `UNIQUE` constraint on `id`. In Neo4j, uniqueness constraints automatically create backing range indexes so `MERGE` and `MATCH` stay fast as the graph grows.
-- **Parameterized Cypher (`backend/database.py`, `datasets/load_neo4j.py`)**: All queries pass parameters via `$param` (such as `UNWIND $rows AS row`), preventing Cypher injection and allowing Neo4j to reuse compiled query execution plans.
-- **No-Delete History Policy**: Departed employees (like `EMP-150`, *Ananya Verma*) keep their node and historical relationships (`WORKED_ON`, `AUTHORED`, `RESOLVED`, `OWNS_PROCESS`) with `status = "Departed"`.
-- **Planted Scenarios (`datasets/generate_data.py` & `datasets/ground_truth.json`)**:
-  - **Rajesh Sharma (`EMP-001`)**: 8 years experience, manages 12 critical projects (`PRJ-001`..`PRJ-012`), handles 5 clients (`CLI-001`..`CLI-005`), owns 6 payment processes (`PROC-001`..`PROC-006`) tied to core payment systems (`SYS-001`..`SYS-004`).
-  - **Projects Without Backup Managers**: 12 projects (including `PRJ-001`..`PRJ-008` under Rajesh) have no active `BACKUP_FOR` manager.
-  - **Single-Holder Skills**: 6 skills (`SKL-001`..`SKL-006`) are held by only one active employee (4 solely by Rajesh).
-  - **Undocumented Processes**: 12 processes (`PROC-001`..`PROC-012`) lack `DOCUMENTED_IN` relationships.
-  - **Overlapping Expertise**: `Priya Nair` (`EMP-002`) and `Vikram Patel` (`EMP-003`) share core payment/cloud skills with Rajesh to support realistic successor ranking.
-
-### How to Run & Verify Phase 1
-
-1. **Generate the synthetic dataset & ground truth**:
-   ```powershell
-   python -m datasets.generate_data
-   ```
-2. **Verify Neo4j connectivity and apply constraints**:
+   Fill `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`, `JWT_SECRET`, and (optionally) `GEMINI_API_KEY` in `.env`.
+3. **Start local Neo4j**, then apply constraints and load Nexora Technologies:
    ```powershell
    python -m backend.database --apply-constraints
-   ```
-3. **Load all 150 employees, 40 projects, and related entities into Neo4j**:
-   ```powershell
+   python -m datasets.generate_data
    python -m datasets.load_neo4j
    ```
-4. **Reset (and optionally reload) the Neo4j database anytime**:
+4. **Generate & ingest synthetic Markdown documents into the vector index**:
    ```powershell
-   python -m datasets.reset_db --reload
+   python -m datasets.generate_docs
+   python -m backend.ingestion.ingest_pipeline
    ```
-5. **Run Phase 1 tests**:
+5. **Seed demo RBAC users** (prints one-time random passwords unless `DEMO_HR_PASSWORD` / `DEMO_MANAGER_PASSWORD` / `DEMO_EMPLOYEE_PASSWORD` are set):
    ```powershell
-   pytest tests/test_phase1_data.py -v
+   python -m backend.services.auth_service --seed
    ```
-6. **Inspect Rajesh Sharma's graph in Neo4j Browser**:
-   Run queries from `cypher/queries.cypher`, such as:
-   ```cypher
-   MATCH (e:Employee {id: "EMP-001"})-[r]-(neighbor)
-   RETURN e, r, neighbor
-   LIMIT 150;
-   ```
-
----
-
-## Phase 2 – Exit Impact Simulator
-
-### What You Learn in Phase 2
-- **Driver-Level Read-Only Guarantee (`backend/database.py`)**: `Neo4jDatabase.run_query` opens every session with `default_access_mode=READ_ACCESS` and runs inside `session.execute_read(...)`. That makes any accidental write inside `GET /employees/{id}/impact` or `POST /simulate-exit/{id}` impossible at the Neo4j driver/transaction layer.
-- **Exact Single Point of Failure (SPOF) Rules (`backend/services/impact_analyzer.py`)**:
-  - **Project SPOF**: Employee `MANAGES` the project AND no other `Active` employee has `[:MANAGES]` or `[:BACKUP_FOR]` on that project.
-  - **Client SPOF**: Employee `HANDLES` the client AND no other `Active` employee has `[:HANDLES]` on that client (`BACKUP_FOR` is not used on `Client` in our schema).
-  - **System SPOF**: System is depended on (`[:DEPENDS_ON]`) by a `Process` the employee owns or a `Project` the employee manages/worked on, AND no other `Active` employee has `[:BACKUP_FOR]` directly on that `System`. *Why this rule?* Direct `[:BACKUP_FOR]->(System)` models explicit operational/production backup ownership rather than assuming indirect project contributors hold production access.
-  - **Process SPOF**: Employee `OWNS_PROCESS` AND no other `Active` employee has `[:OWNS_PROCESS]` or `[:BACKUP_FOR]` on that process.
-  - **Unique Skill SPOF**: Employee `HAS_SKILL` AND no other `Active` employee has `[:HAS_SKILL]` on that skill.
-  - **Departed Exclusion**: Every backup/co-owner check enforces `other.status = "Active"`, so `Departed` colleagues (like `EMP-150`) never mask a SPOF.
-
-### Phase 2 Endpoints
-- `GET /employees` — List employees (optional `status`, `department_id`, `search`, `limit`, `offset`)
-- `GET /employees/{id}` — Full employee profile, skills, and responsibility counts
-- `GET /employees/{id}/impact` — Directly affected projects, clients, systems, processes, unique skills, and SPOFs ordered by criticality
-- `POST /simulate-exit/{id}` — Read-only departure simulation (`data_mutated: false`)
-
-### How to Run & Verify Phase 2
-1. **Start the FastAPI server**:
+6. **Start FastAPI backend** (Terminal 1):
    ```powershell
    python -m uvicorn backend.main:app --reload --port 8000
    ```
-2. **Open interactive Swagger UI or test with curl/browser**:
-   - Swagger UI: `http://127.0.0.1:8000/docs`
-   - Health check: `http://127.0.0.1:8000/health`
-   - Rajesh impact: `http://127.0.0.1:8000/employees/EMP-001/impact`
-   - Simulate exit: `POST http://127.0.0.1:8000/simulate-exit/EMP-001`
-3. **Run Phase 2 tests**:
+7. **Start Streamlit dashboard** (Terminal 2):
    ```powershell
-   python -m pytest tests/test_phase2_impact.py -v
+   python -m streamlit run frontend/app.py
+   ```
+8. **Run tests & read-only evaluation**:
+   ```powershell
+   python -m pytest -v
+   python -m evaluation.run_eval
    ```
 
----
-
-## Phase 3 – Risk Scoring & Successor Recommendation
-
-### Knowledge Risk Score (KRS) Formula (`backend/services/risk_engine.py`)
-All weights and thresholds live in `backend/config.py` (weights sum to `1.0`):
-
-$$\text{KRS} = 0.30 \cdot \text{Dependency} + 0.25 \cdot \text{UniqueKnowledge} + 0.20 \cdot \text{BackupShortage} + 0.15 \cdot \text{DocumentationGaps} + 0.10 \cdot \text{TransferDeficit}$$
-
-Each factor is normalized to `0–100`:
-- **Dependency (0.30)**: Combines the criticality-weighted share of SPOF assets (`spof_criticality / total_criticality`) across managed projects, owned processes, connected systems, and handled clients with total SPOF criticality load (`min(1.0, spof_criticality / 100.0)`), averaged `50/50`.
-- **UniqueKnowledge (0.25)**: Combines how many single-holder skills the employee holds (`min(1.0, unique_skills / 4.0)`, weighted `60%`) with the share of their skill profile that is unique (`unique_skills / total_skills`, weighted `40%`).
-- **BackupShortage (0.20)**: Percentage of the employee's owned/managed projects, processes, systems, and clients that lack an `Active` backup or co-owner.
-- **DocumentationGaps (0.15)**: Undocumented share across owned processes and managed projects (`70%` undocumented process ratio + `30%` undocumented managed project ratio when both exist).
-- **TransferDeficit (0.10)**: `100 - transfer_readiness`, where `transfer_readiness` combines backup coverage on managed projects & owned processes (`50%`), active mentees (`30%`, benchmark `3`), and authored documents (`20%`, benchmark `5`).
-- **Risk Levels** (configurable in `backend/config.py`): `Critical` (`>= 75`), `High` (`>= 50`), `Medium` (`>= 25`), `Low` (`< 25`).
-
-### Successor Score Formula (`backend/services/successor_engine.py`)
-Only `Active` employees (`c.id <> target.id AND c.status = "Active"`) are eligible; `Departed` employees are never recommended. Weights sum to `1.0`:
-
-- **Skill Similarity (0.35)**: Proficiency-weighted match across the target employee's skills (`sum(min(cand_prof, target_prof) / target_prof) / len(target_skills) * 100`).
-- **Project Experience (0.25)**: `75%` overlap on the target employee's projects (`MANAGES`/`WORKED_ON`/`BACKUP_FOR`) + `25%` overall project participation volume.
-- **Domain Knowledge (0.15)**: Same department (`45` pts) + shared handled clients (`25` pts) + shared processes/backed systems (`30` pts).
-- **Experience Level (0.10)**: `min(100, 100 * candidate.experience / target.experience)`.
-- **Availability (0.10)**: Candidate's `availability` score (`0–100`).
-- **Transfer Readiness (0.05)**: Already mentored by target (`60` pts) + already acting as backup/co-worker on target's projects, processes, or systems (`40` pts).
-
-### Phase 3 Endpoints & How to Run
-- `GET /risk/{employee_id}`
-- `GET /successors/{employee_id}?k=5`
-
-```powershell
-python -m uvicorn backend.main:app --reload --port 8000
-python -m pytest tests/test_phase3_risk_successors.py -v
-```
+> **Warning – Handover Completion Mutates the Graph:** Completing a handover case via `POST /handover/{case_id}/complete` (or the Handover Manager UI) writes new ownership relationships (`source="handover"`) and sets the departing employee's `status = "Departed"`. To restore the clean baseline dataset:
+> ```powershell
+> python -m datasets.reset_db --reload
+> python -m backend.ingestion.ingest_pipeline
+> python -m backend.services.auth_service --seed
+> ```
 
 ---
 
-## Phase 4 – Document Ingestion & GraphRAG
+## Evaluation Summary (from `evaluation/results.md`, 2026-12-08)
 
-### Chunking & Embedding Choices
-- **Chunking (`backend/ingestion/document_parser.py`)**: `chunk_size = 500` characters, `chunk_overlap = 100` characters (20%), snapping to `\n\n`, `\n`, or `. ` boundaries in the second half of each window. Technical runbooks and SOPs are made of compact ~350–600 char procedural steps; 500 chars keeps each step focused for vector search while 100-char overlap preserves context across section breaks.
-- **Idempotent Storage (`backend/ingestion/ingest_pipeline.py`)**: Deterministic IDs (`DOC-001-CHK-000`) + `MERGE (kc:KnowledgeChunk {id: row.chunk_id})` + cleanup of stale higher-index chunks ensure re-running ingestion never creates duplicates.
-- **Embeddings (`backend/ingestion/embedding_generator.py`)**: Uses 384-dimensional cosine-normalized vectors (`all-MiniLM-L6-v2` via `sentence-transformers` when available; automatically falls back to a 384-d `HashingVectorizer` when OS Application Control blocks PyTorch native DLLs).
-- **Gemini Entity Extraction (`backend/ingestion/entity_extractor.py`)**: Wraps document text in `<UNTRUSTED_DOCUMENT_DATA>` tags (prompt-injection protection), validates JSON via Pydantic, caches by `(doc_id, sha256)` on disk, caps `max_docs` with delay/backoff for free-tier limits, and uses `ON CREATE SET ... source = "llm_extracted"` so Phase 1 nodes/relationships are never overwritten.
+- **Exit Impact (`EMP-001` vs `datasets/ground_truth.json`)**:
+  - Managed Projects: `TP=12, FP=0, FN=0, F1=1.0000`
+  - SPOF Projects (No Backup): `TP=8, FP=0, FN=0, F1=1.0000`
+  - Handled Clients: `TP=5, FP=0, FN=0, F1=1.0000`
+  - SPOF Clients: `TP=3, FP=0, FN=0, F1=1.0000`
+  - Owned Processes: `TP=6, FP=0, FN=0, F1=1.0000`
+  - Undocumented Owned Processes: `TP=4, FP=0, FN=0, F1=1.0000`
+  - Unique Single-Holder Skills: `TP=4, FP=0, FN=0, F1=1.0000`
+- **Successor Ranking (`evaluation/successor_relevance.json`)**:
+  - `EMP-001` (Rajesh Sharma): `P@1=1.0000, P@3=0.6667, P@5=0.4000, NDCG@1=1.0000, NDCG@3=0.9468, NDCG@5=0.9053`
+  - `EMP-002` (Priya Nair): `P@1=1.0000, P@3=0.6667, P@5=0.4000, NDCG@1=1.0000, NDCG@3=0.9468, NDCG@5=0.9053`
+- **GraphRAG vs Plain Vector RAG (`top_k=4`, 16 questions, offline extractive synthesis)**:
+  - `graphrag`: Overall `0.8125` (13/16), `single_hop` `1.0000` (5/5), `multi_hop` `0.7143` (5/7), `unanswerable` refusal `0.7500` (3/4), Citation Accuracy `0.9375`
+  - `vector`: Overall `0.5000` (8/16), `single_hop` `1.0000` (5/5), `multi_hop` `0.0000` (0/7), `unanswerable` refusal `0.7500` (3/4), Citation Accuracy `0.9375`
+- **API Latency (30 timed calls after 3 warmup calls, local Neo4j)**:
+  - `GET /employees/EMP-001/impact`: `p50=39.79 ms`, `p95=163.41 ms`
+  - `GET /risk/EMP-001`: `p50=38.96 ms`, `p95=44.57 ms`
+  - `POST /chat (graphrag)`: `p50=37.65 ms`, `p95=50.17 ms`
 
-### GraphRAG vs Vector-Only Baseline (`backend/services/graphrag_service.py`)
-- **`mode = "graphrag"`**: Uses `neo4j-graphrag` `VectorCypherRetriever` to retrieve top-$K$ `KnowledgeChunk` nodes and traverse `(Document)<-[:AUTHORED]-(Employee)`, `(System|Process|Project)-[:DOCUMENTED_IN]->(Document)`, connected `Incident`s, and `Active` owners/backups/resolvers (never `Departed` staff).
-- **`mode = "vector"`**: Plain vector baseline using `neo4j-graphrag` `VectorRetriever` on `KnowledgeChunk` embeddings without graph traversal.
-- **Grounded No-Answer Policy**: Returns `"Not enough information in the available records"` whenever similarity or keyword support is insufficient.
-
-### How to Run Phase 4
-```powershell
-python -m datasets.generate_docs
-python -m backend.ingestion.ingest_pipeline
-python -m uvicorn backend.main:app --reload --port 8000
-python -m pytest tests/test_phase4_graphrag.py -v
-```
+See [evaluation/results.md](evaluation/results.md) for the full per-question breakdown including ties and failures (`Q08`, `Q12`, `Q15`).
 
 ---
 
-## Phase 5 – Agentic Handover Workflow
+## Limitations
+- **Synthetic Data**: Nexora Technologies (150 employees, 20 Markdown documents) was synthetically generated; real enterprise graphs have noisier ownership and stale records.
+- **Heuristic Scoring Weights**: KRS and successor weights are domain-informed heuristics, not calibrated on historical attrition outcomes.
+- **Small Question Set**: 16 RAG benchmark questions and 2 successor targets provide directional signal rather than statistical significance.
+- **Free-Tier LLM & Windows DLL Constraints**: Gemini extraction is rate-limited/capped (`extraction_max_docs=6`). On Windows machines where OS Application Control blocks PyTorch/optree native DLLs (`_C`), `EmbeddingGenerator` automatically falls back from `sentence-transformers` to a 384-d `HashingVectorizer`, lowering semantic paraphrase recall.
 
-### Architecture & State Machine (`backend/agents/`)
-Uses **LangGraph (`StateGraph`)** (`backend/agents/handover_agent.py`) orchestrated with `knowledge_agent.py` and `validation_agent.py`:
+---
 
-```text
-INITIATED ──▶ ANALYZED ──▶ PLAN_READY ──▶ APPROVED ──▶ VALIDATING ──▶ COMPLETED
-                                 │            │            │
-                                 └────────────┴────────────┴──▶ REJECTED
-```
+## Privacy & Security
+- **Synthetic Data Only**: Zero real employee PII or proprietary enterprise data is stored.
+- **Secrets in `.env`**: `NEO4J_PASSWORD`, `GEMINI_API_KEY`, and `JWT_SECRET` are loaded strictly from `.env` (`.env` is gitignored and untracked). Demo user passwords are read from env vars or generated once at seed time.
+- **RBAC & Immutable Audit Log**: FastAPI enforces JWT expiry and role/department checks (`HR`, `Manager`, `Employee`) and appends `:AuditLog` events with no edit/delete API endpoints.
+- **Read-Only Simulation & Human Gate**: Exit simulation uses Neo4j `READ_ACCESS` transactions (`execute_read`). Graph ownership updates occur only after explicit human approval and successor validation. Document text is isolated in `<UNTRUSTED_DOCUMENT_DATA>` tags to defend against prompt injection.
 
-- **Reuse of Phase 2 & 3**: `knowledge_agent.py` calls `analyze_employee_impact` and `recommend_successors` directly.
-- **No-Notice Departure (`status == "Departed"`)**: Skips live responsibility transfer and builds a `recovery_bundle` (authored documents, resolved incidents, collaborating colleagues, undocumented processes).
-- **Gemini Wording Guardrails**: Gemini only writes checklist wording and training suggestions; document titles are wrapped in `<UNTRUSTED_DOCUMENT_DATA>` tags, with deterministic template fallback.
-- **Human Approval & Atomic Completion (`validation_agent.py`)**: Nothing in the original graph mutates before `/complete`. On `/complete` (only allowed after `/approve` and successor `/validate`), a single `session.execute_write` transaction idempotently creates `MANAGES`, `OWNS_PROCESS`, `BACKUP_FOR`, and `HANDLES` edges tagged `source = "handover"` and sets the departing employee's `status = "Departed"`.
+---
 
-### Phase 5 Endpoints
-- `POST /handover/initiate`
-- `GET /handover/{case_id}`
-- `POST /handover/{case_id}/approve`
-- `POST /handover/{case_id}/reject`
-- `POST /handover/{case_id}/validate`
-- `POST /handover/{case_id}/complete`
+## Screenshots
+> **TODO:** No screenshots exist in `docs/screenshots/` yet. Once captured from the running Streamlit app, place them in `docs/screenshots/` and reference them here (for example: `docs/screenshots/org_resilience.png`, `docs/screenshots/exit_simulator.png`, `docs/screenshots/graph_explorer.png`, `docs/screenshots/knowledge_assistant.png`, `docs/screenshots/handover_manager.png`).
 
+---
 
-
-
+## License
+This project is licensed under the [MIT License](LICENSE).
