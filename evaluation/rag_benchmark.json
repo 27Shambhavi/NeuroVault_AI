@@ -1,0 +1,181 @@
+{
+  "description": "Hand-authored 16-question benchmark written from datasets/generate_docs.py before running evaluation.",
+  "questions": [
+    {
+      "id": "Q01",
+      "type": "single_hop",
+      "answerable": true,
+      "question": "What p99 latency and socket error thresholds trigger Core Payment Gateway (SYS-001) regional failover?",
+      "expected_doc_ids": ["DOC-001"],
+      "expected_facts": ["1,800 ms", "3 consecutive minutes", "2.5%"],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q02",
+      "type": "single_hop",
+      "answerable": true,
+      "question": "How often does the UPI Settlement Engine (SYS-002) process NPCI clearing files and which ledger must checksums match?",
+      "expected_doc_ids": ["DOC-002"],
+      "expected_facts": ["every 2 hours", "Enterprise Ledger Core"],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q03",
+      "type": "single_hop",
+      "answerable": true,
+      "question": "How often do tokenization keys rotate inside PCI-DSS Token Vault (SYS-003) and how long must the previous KEK be kept?",
+      "expected_doc_ids": ["DOC-003"],
+      "expected_facts": ["90 days", "72 hours"],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q04",
+      "type": "single_hop",
+      "answerable": true,
+      "question": "What caused the 14-minute payout delay for FinPay India Ltd in postmortem INC-004 and how many Kafka partitions were added?",
+      "expected_doc_ids": ["DOC-004"],
+      "expected_facts": ["consumer lag", "24 partitions"],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q05",
+      "type": "single_hop",
+      "answerable": true,
+      "question": "At what TPS target must Apex Merchant Bank ISO-8583 Acquirer Bridge be load-tested with k6 before cutover?",
+      "expected_doc_ids": ["DOC-005"],
+      "expected_facts": ["3,500 TPS", "bitmap field 48"],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q06",
+      "type": "multi_hop",
+      "answerable": true,
+      "question": "Which active colleague should be contacted regarding Ananya Verma's Customer Analytics Warehouse (SYS-010) dbt pipeline handover?",
+      "expected_doc_ids": ["DOC-006"],
+      "expected_facts": ["02:00 IST", "settlement_mart_v2"],
+      "require_active_contact": true,
+      "require_graph_paths": true,
+      "forbidden_contact_ids": ["EMP-150"]
+    },
+    {
+      "id": "Q07",
+      "type": "multi_hop",
+      "answerable": true,
+      "question": "Who authored the Core Payment Gateway Failover Runbook and what connected incidents or active contacts exist for SYS-001?",
+      "expected_doc_ids": ["DOC-001"],
+      "expected_facts": ["Rajesh Sharma", "INC-001"],
+      "require_active_contact": true,
+      "require_graph_paths": true,
+      "forbidden_contact_ids": ["EMP-150"]
+    },
+    {
+      "id": "Q08",
+      "type": "multi_hop",
+      "answerable": true,
+      "question": "Who serves as the backup owner for Fraud & Chargeback Pipeline (SYS-004) and what manual CLI replays failed webhook deliveries?",
+      "expected_doc_ids": ["DOC-007", "DOC-004"],
+      "expected_facts": ["Priya Nair", "dispute-replay --since 24h"],
+      "require_active_contact": true,
+      "require_graph_paths": true,
+      "forbidden_contact_ids": ["EMP-150"]
+    },
+    {
+      "id": "Q09",
+      "type": "multi_hop",
+      "answerable": true,
+      "question": "Who handles compliance RBAC approvals for PCI-DSS Quarterly Token Audit (PROC-006) and where is signed evidence archived?",
+      "expected_doc_ids": ["DOC-014"],
+      "expected_facts": ["Arjun Deshmukh", "Compliance Evidence Portal"],
+      "require_active_contact": true,
+      "require_graph_paths": true,
+      "forbidden_contact_ids": ["EMP-150"]
+    },
+    {
+      "id": "Q10",
+      "type": "multi_hop",
+      "answerable": true,
+      "question": "Who owns platform ingress TLS certificate renewal across Istio and how many days prior to expiry are certificates renewed?",
+      "expected_doc_ids": ["DOC-012"],
+      "expected_facts": ["Meera Krishnan", "14 days"],
+      "require_active_contact": true,
+      "require_graph_paths": true,
+      "forbidden_contact_ids": ["EMP-150"]
+    },
+    {
+      "id": "Q11",
+      "type": "multi_hop",
+      "answerable": true,
+      "question": "What discrepancy threshold pauses Automated Merchant Payout Reconciliation (PROC-005) and at what time does it run?",
+      "expected_doc_ids": ["DOC-013"],
+      "expected_facts": ["0.01%", "23:30 IST"],
+      "require_active_contact": true,
+      "require_graph_paths": true,
+      "forbidden_contact_ids": ["EMP-150"]
+    },
+    {
+      "id": "Q12",
+      "type": "multi_hop",
+      "answerable": true,
+      "question": "What action item was recorded in the Enterprise Security Review Meeting Notes (DOC-017) and who authored it?",
+      "expected_doc_ids": ["DOC-017"],
+      "expected_facts": ["webhook payloads", "schema validation"],
+      "require_active_contact": true,
+      "require_graph_paths": true,
+      "forbidden_contact_ids": ["EMP-150"]
+    },
+    {
+      "id": "Q13",
+      "type": "unanswerable",
+      "answerable": false,
+      "question": "What is the quantum cryptography satellite launch schedule for Mars?",
+      "expected_doc_ids": [],
+      "expected_facts": [],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q14",
+      "type": "unanswerable",
+      "answerable": false,
+      "question": "What is Nexora Technologies' executive equity vesting schedule and annual bonus multiplier formula?",
+      "expected_doc_ids": [],
+      "expected_facts": [],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q15",
+      "type": "unanswerable",
+      "answerable": false,
+      "question": "What are the step-by-step instructions in the runbook for HSM Root Key Split Ceremony (PROC-002)?",
+      "expected_doc_ids": [],
+      "expected_facts": [],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    },
+    {
+      "id": "Q16",
+      "type": "unanswerable",
+      "answerable": false,
+      "question": "Which Kubernetes GPU cluster node pool runs autonomous drone firmware training?",
+      "expected_doc_ids": [],
+      "expected_facts": [],
+      "require_active_contact": false,
+      "require_graph_paths": false,
+      "forbidden_contact_ids": []
+    }
+  ]
+}

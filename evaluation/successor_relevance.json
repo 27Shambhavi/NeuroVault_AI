@@ -1,0 +1,33 @@
+{
+  "description": "Human-authored graded relevance labels (0-3) derived strictly from planted scenarios in datasets/ground_truth.json and datasets/generate_data.py before running evaluation.",
+  "relevance_scale": {
+    "3": "Primary planted successor (same department, mentored, shared projects/clients/backups)",
+    "2": "Secondary planted successor (same department, mentored, shared core skills & backups)",
+    "1": "Adjacent senior domain lead (cross-department platform/security overlap)",
+    "0": "Not a planted successor"
+  },
+  "targets": [
+    {
+      "employee_id": "EMP-001",
+      "employee_name": "Rajesh Sharma",
+      "source": "datasets/ground_truth.json#key_employee.expected_top_successors + planted dept leads",
+      "relevance": {
+        "EMP-002": 3,
+        "EMP-003": 2,
+        "EMP-004": 1,
+        "EMP-005": 1
+      }
+    },
+    {
+      "employee_id": "EMP-002",
+      "employee_name": "Priya Nair",
+      "source": "Planted DEPT-001 Payments & Core Banking peer overlap",
+      "relevance": {
+        "EMP-001": 3,
+        "EMP-003": 2,
+        "EMP-004": 1,
+        "EMP-005": 1
+      }
+    }
+  ]
+}
